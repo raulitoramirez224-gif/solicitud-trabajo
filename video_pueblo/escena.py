@@ -278,7 +278,7 @@ def cam(n, loc, target_loc, f1=None, loc2=None, lens=35, follow=None):
 cam(1, (7, -32, 5), None, follow=heroe["root"], lens=28, loc2=(5, -10, 4.5))
 cam(2, (2, 4, 4), (0, 18, 2), lens=24)
 cam(3, (6, 19, 6), (0, 30, 3.5), lens=28, loc2=(4, 22, 5.5))
-cam(4, (7, 24, 5), (0, 32, 3), lens=28, loc2=(5, 25.5, 4.5))
+cam(4, (3, 21, 6), (0, 32, 3), lens=28, loc2=(2.5, 24, 5))
 cam(5, (0, 60, 9), None, follow=heroe["root"], lens=28, loc2=(0, 32, 8))
 cam(6, (MX + 1, -13, 4.5), (MX - 1.5, 1, 2.5), lens=30, loc2=(MX + 0.5, -9, 4))
 cam(7, (MX + 5, -12, 6), (MX, -2, 2), lens=28)
