@@ -12,7 +12,9 @@ sc.render.fps = 24
 sc.render.resolution_x, sc.render.resolution_y = 540, 960
 sc.render.engine = ENGINE
 if ENGINE == "CYCLES":
-    sc.cycles.samples = 24
+    sc.cycles.samples = 10
+    sc.cycles.max_bounces = 2
+    sc.cycles.use_adaptive_sampling = True
     sc.cycles.use_denoising = False
     sc.cycles.device = "CPU"
 sc.view_settings.view_transform = "Standard"
