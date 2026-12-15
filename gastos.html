@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mis gastos</title>
-<meta name="claude:search" content="Una app de presupuesto personal en dólares: empiezas con un saldo, anotas cada gasto con su descripción y categoría, y la app lo resta y muestra cuánto te queda. Un gran anillo gráfico muestra lo gastado frente a lo que sobra, con barras por categoría y la lista de gastos. Parecida a un monedero o control de gastos.">
+<meta name="claude:search" content="Una app de presupuesto personal en dólares: empiezas con un saldo, anotas cada gasto con su descripción y categoría, y la app lo resta y muestra cuánto te queda. Un gran anillo gráfico muestra lo gastado frente a lo que sobra, con barras por categoría y la lista de gastos. También muestra el precio del dólar frente a otra moneda, buscado en la web, y convierte lo que te sobra. Parecida a un monedero o control de gastos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;112,800&display=swap" rel="stylesheet">
 <style>
@@ -58,6 +58,16 @@ li button:hover{color:var(--red)}
 #toast button{background:var(--red);color:#fff;min-height:40px}
 .budget{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:12px}
 .budget label{flex:1 1 140px}
+.fx{margin-top:24px;background:var(--ink);color:var(--bg);padding:16px}
+.fx .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.fx h2{margin:0}
+.fx select{width:auto;background:var(--bg);color:var(--ink);border:0}
+#rate{font-size:clamp(28px,5vw,40px);font-weight:800;font-stretch:112%;line-height:1.1;margin:10px 0 2px}
+#conv{font-size:18px;font-weight:600}
+.fx .muted{color:light-dark(#bbb,#555)}
+.fx a{color:inherit}
+.fx button{background:var(--red);color:#fff}
+#src{font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 12px}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
 </style>
 </head>
@@ -97,6 +107,16 @@ li button:hover{color:var(--red)}
     <div class="budget">
       <label>Mi presupuesto (USD)<input id="bud" type="number" inputmode="decimal" step="0.01" min="0"></label>
       <button type="button" id="saveBud">Cambiar</button>
+    </div>
+    <div class="fx" id="fx">
+      <div class="row"><h2>Precio del dólar</h2>
+        <select id="cur" aria-label="Moneda">
+          <option value="MXN">Peso mexicano</option><option value="GTQ">Quetzal (Guatemala)</option><option value="HNL">Lempira (Honduras)</option><option value="DOP">Peso dominicano</option><option value="COP">Peso colombiano</option><option value="NIO">Córdoba (Nicaragua)</option><option value="CRC">Colón (Costa Rica)</option><option value="PEN">Sol (Perú)</option><option value="EUR">Euro</option>
+        </select></div>
+      <div id="rate">—</div>
+      <div id="conv"></div>
+      <div class="row" style="margin-top:8px"><span class="muted" id="fxWhen">Sin datos todavía</span><button type="button" id="fxBtn">Actualizar</button></div>
+      <div id="src"></div>
     </div>
   </div>
 </section>
@@ -149,6 +169,7 @@ function render(){
   const sorted=[...items].sort((a,b)=>b.ts-a.ts);
   $('list').innerHTML=sorted.length?sorted.map(i=>`<li><div><div class="d">${esc(i.desc||i.cat)}</div><div class="muted">${esc(i.cat)} · ${new Date(i.ts).toLocaleDateString('es',{day:'numeric',month:'short'})}</div></div><span class="a">-${money(i.amount)}</span><button type="button" data-id="${esc(i.id)}" aria-label="Borrar gasto">×</button></li>`).join(''):'<li class="empty">Anota tu primer gasto arriba.</li>';
   $('clear').hidden=!items.length;
+  if(typeof renderFx==='function')renderFx();
 }
 
 function toast(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,5000)}
@@ -168,6 +189,42 @@ $('list').onclick=e=>{const b=e.target.closest('button[data-id]');if(b)delItem(b
 $('undo').onclick=()=>{if(lastDel){const l=lastDel;lastDel=null;l.forEach(putItem);$('toast').hidden=true}};
 $('clear').onclick=async()=>{const all=items;lastDel=all;items=[];render();saveLocal();toast('Todos los gastos borrados',true);if(db)for(const i of all)try{await db.doc('gastos/'+i.id).delete()}catch(e){}};
 $('saveBud').onclick=async()=>{const v=parseFloat($('bud').value);if(!(v>=0))return;budget=Math.round(v*100)/100;render();saveLocal();toast('Presupuesto: '+money(budget));if(db)try{await db.doc('config/presupuesto').set({budget})}catch(e){}};
+
+
+const fx={cur:'MXN',rate:0,when:0,src:[]};
+try{Object.assign(fx,JSON.parse(localStorage.getItem('gastos-fx'))||{})}catch(e){}
+$('cur').value=fx.cur;
+const num=(n,d=2)=>n.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d});
+function renderFx(){
+  const left=budget-items.reduce((s,i)=>s+i.amount,0);
+  if(fx.rate>0&&fx.for===fx.cur){
+    $('rate').textContent='1 USD = '+num(fx.rate,fx.rate<10?4:2)+' '+fx.cur;
+    $('conv').textContent='Tus '+money(left)+' = '+num(left*fx.rate)+' '+fx.cur;
+    $('fxWhen').textContent='Actualizado '+new Date(fx.when).toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+  }else{$('rate').textContent='—';$('conv').textContent='';$('fxWhen').textContent='Toca Actualizar para buscar el precio'}
+  const box=$('src');box.textContent='';
+  for(const x of (fx.for===fx.cur?fx.src:[])){if(!/^https?:\/\//.test(x.url||''))continue;const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||new URL(x.url).hostname;box.append(a)}
+}
+const saveFx=()=>{try{localStorage.setItem('gastos-fx',JSON.stringify(fx))}catch(e){}};
+let sample=null,busy=false;
+async function getFx(){
+  if(busy)return;
+  if(!sample){$('fxWhen').textContent='La búsqueda en vivo no está disponible aquí';return}
+  busy=true;$('fxBtn').disabled=true;$('fxWhen').textContent='Buscando precio actual…';
+  const cur=fx.cur;
+  try{
+    const v=await sample.json('Busca en la web el tipo de cambio ACTUAL de hoy de 1 dólar estadounidense (USD) a '+cur+'. Responde solo JSON: {"rate": número (cuántos '+cur+' por 1 USD), "sources": [{"url": "...", "title": "..."}]}',{webSearch:true,cache:false,modelTier:'quick'});
+    const r=Number(v?.rate);
+    if(!(r>0))throw 0;
+    Object.assign(fx,{rate:r,for:cur,when:Date.now(),src:Array.isArray(v.sources)?v.sources.slice(0,3):[]});saveFx();renderFx();
+  }catch(e){$('fxWhen').textContent=e?.code==='rate_limited'?'Demasiadas búsquedas, intenta en un rato':'No se pudo obtener el precio, intenta de nuevo'}
+  busy=false;$('fxBtn').disabled=false;
+}
+$('fxBtn').onclick=getFx;
+$('cur').onchange=()=>{fx.cur=$('cur').value;saveFx();renderFx();getFx()};
+renderFx();
+(async()=>{try{sample=await window.claude?.use?.('sample');if(sample&&!(fx.for===fx.cur&&Date.now()-fx.when<30*60e3))getFx()}catch(e){}})();
+setInterval(()=>{if(sample&&!document.hidden)getFx()},30*60e3);
 
 loadLocal();render();
 $('status').textContent='Guardado en este navegador';
