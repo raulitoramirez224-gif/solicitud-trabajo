@@ -8,7 +8,7 @@ OUT=../build; rm -rf $OUT; mkdir -p $OUT/gen $OUT/classes
 aapt package -f -m -J $OUT/gen -M AndroidManifest.xml -S res -I $SDK
 javac --release 8 -nowarn -d $OUT/classes -classpath $SDK $(find src $OUT/gen -name '*.java') 2>&1 | grep -v warning || true
 dalvik-exchange --dex --output=$OUT/classes.dex $OUT/classes
-aapt package -f -M AndroidManifest.xml -S res -A assets -I $SDK -F $OUT/unsigned.apk
+aapt package -f -0 arsc -0 html -M AndroidManifest.xml -S res -A assets -I $SDK -F $OUT/unsigned.apk
 (cd $OUT && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f 4 $OUT/unsigned.apk $OUT/aligned.apk
 KS=${KEYSTORE:-../gastos.keystore}
