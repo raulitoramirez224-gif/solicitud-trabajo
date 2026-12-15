@@ -56,3 +56,6 @@ de Chrome, y Qwen 3.5 corre dentro del teléfono (con WebGPU) gracias a transfor
 
 La mente se descarga solo la primera vez. Si el teléfono no puede con un modelo,
 Navi prueba sola con uno más pequeño.
+
+Para tenerla como app: en Chrome toca ⋮ → **Agregar a la pantalla principal**.
+El hada aparece como icono, y Navi se abre a pantalla completa.
