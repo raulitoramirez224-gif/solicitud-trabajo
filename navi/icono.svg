@@ -12,5 +12,4 @@
     <path d="M128 92c20-40 58-48 60-22 2 22-30 34-60 26z"/><path d="M126 110c24 4 46 20 36 34-10 12-30-6-36-34z"/>
   </g>
   <circle cx="100" cy="102" r="32" fill="url(#c)"/>
-  <circle cx="86" cy="73" r="5" fill="#ff8fc0"/><circle cx="100" cy="69" r="6" fill="#ffd38f"/><circle cx="114" cy="73" r="5" fill="#ff8fc0"/><circle cx="100" cy="69" r="2.2" fill="#fff"/>
 </svg>
