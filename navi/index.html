@@ -10,6 +10,8 @@
 <link rel="icon" href="icono-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icono-512.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://huggingface.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
@@ -135,8 +137,9 @@ footer{position:relative;z-index:1;display:flex;gap:10px;align-items:center;padd
   <div class="tarjeta">
     <h2>Despierta a Navi</h2>
     <p>Navi piensa dentro de tu celular. La primera vez descarga su mente; después ya queda guardada. Mejor con wifi.</p>
-    <label class="op"><input type="radio" name="mente" value="completa" checked><div><b>Navi completa</b><span>Qwen 3.5 2B · unos 1.5 GB · celulares recientes</span></div></label>
-    <label class="op"><input type="radio" name="mente" value="ligera"><div><b>Navi ligera</b><span>Qwen 3.5 0.8B · unos 600 MB · más rápida</span></div></label>
+    <label class="op"><input type="radio" name="mente" value="mini"><div><b>Navi mini</b><span>Qwen 3 0.6B · unos 400 MB · la que carga más rápido</span></div></label>
+    <label class="op"><input type="radio" name="mente" value="ligera" checked><div><b>Navi ligera</b><span>Qwen 3.5 0.8B · unos 600 MB · recomendada</span></div></label>
+    <label class="op"><input type="radio" name="mente" value="completa"><div><b>Navi completa</b><span>Qwen 3.5 2B · unos 1.5 GB · la más lista, celulares recientes</span></div></label>
     <button id="despertar">Despertar a Navi</button>
     <div id="barra"><div></div></div>
     <div id="progreso"></div>
@@ -155,7 +158,8 @@ $('#cielo').innerHTML = Array.from({length: 22}, () =>
 
 const MENTES = {
   completa: ['onnx-community/Qwen3.5-2B-ONNX', 'onnx-community/Qwen3.5-0.8B-ONNX', 'onnx-community/Qwen3-0.6B-ONNX'],
-  ligera:   ['onnx-community/Qwen3.5-0.8B-ONNX', 'onnx-community/Qwen3-0.6B-ONNX']
+  ligera:   ['onnx-community/Qwen3.5-0.8B-ONNX', 'onnx-community/Qwen3-0.6B-ONNX'],
+  mini:     ['onnx-community/Qwen3-0.6B-ONNX']
 };
 const PERSONALIDAD = 'Eres Navi, un hada pequeña, alegre y curiosa que vive en el celular de tu amigo. ' +
   'Hablas siempre en español, con frases cortas, cálidas y naturales, porque todo lo que dices se lee en voz alta. ' +
@@ -249,7 +253,7 @@ worker.onmessage = ({ data }) => {
     [mic, texto, enviarBtn].forEach(e => e.disabled = false);
     const saludo = '¡Hola! Soy Navi. Toca el botón y háblame.';
     burbuja('navi', saludo);
-    decir(saludo);
+    if (tocado) decir(saludo); else ponEstado(null, 'Toca a Navi para hablar');
     alTerminarDeHablar = () => ponEstado(null, 'Toca el botón para hablar');
   } else if (data.type === 'trozo' && respuesta) {
     respuesta.crudo += data.t;
@@ -260,7 +264,9 @@ worker.onmessage = ({ data }) => {
   }
 };
 
-$('#despertar').onclick = () => {
+let tocado = false;
+$('#despertar').onclick = () => { tocado = true; despertar(); };
+function despertar() {
   const mente = document.querySelector('input[name=mente]:checked').value;
   try { localStorage.setItem('navi-mente', mente); } catch {}
   const gpu = 'gpu' in navigator;
@@ -270,7 +276,20 @@ $('#despertar').onclick = () => {
   // Desbloquea la voz con este toque (Android lo exige).
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
   worker.postMessage({ type: 'cargar', ids: MENTES[mente], gpu });
-};
+}
+
+// Si su mente ya está guardada en el celular, Navi despierta sola al abrir la página.
+(async () => {
+  try {
+    const m = localStorage.getItem('navi-mente');
+    if (!m || !MENTES[m] || !('caches' in window)) return;
+    const claves = await (await caches.open('transformers-cache')).keys();
+    if (claves.some(r => r.url.includes(MENTES[m][0]))) {
+      $('#inicio').querySelector('h2').textContent = 'Navi está despertando…';
+      despertar();
+    }
+  } catch {}
+})();
 
 // ---------- Voz: speechSynthesis ----------
 let vozElegida = null;
