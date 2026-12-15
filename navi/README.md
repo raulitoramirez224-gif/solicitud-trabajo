@@ -44,3 +44,15 @@ Di **"adiós"** o pulsa `Ctrl+C` para salir.
 
 Para cambiar su personalidad edita `PERSONALIDAD` al principio de `navi.py`.
 Si la etiqueta del modelo en Ollama es distinta, usa `--modelo <nombre>`.
+
+## En el celular (Android)
+
+`navi/index.html` es Navi como hada para el navegador. Escucha y habla con la voz
+de Chrome, y Qwen 3.5 corre dentro del teléfono (con WebGPU) gracias a transformers.js.
+
+1. Abre la página en **Chrome** para Android.
+2. Elige *Navi completa* (Qwen 3.5 2B) o *Navi ligera* (Qwen 3.5 0.8B) y toca **Despertar a Navi**.
+3. Da permiso al micrófono y toca el botón verde para hablarle.
+
+La mente se descarga solo la primera vez. Si el teléfono no puede con un modelo,
+Navi prueba sola con uno más pequeño.
