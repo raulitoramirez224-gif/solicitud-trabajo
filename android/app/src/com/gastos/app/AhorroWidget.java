@@ -31,7 +31,7 @@ public class AhorroWidget extends AppWidgetProvider {
         if (p.contains("left")) {
             double left = p.getFloat("left", 0f);
             String txt;
-            if (left >= META) txt = String.format("Te sobran $%.2f. No los gastes: ya tienes tus $12", left);
+            if (left >= META) txt = String.format("Te sobran $%.2f. Ya tienes tus $12", left);
             else if (left > 0) txt = String.format("Solo te sobran $%.2f. Te faltan $%.2f", left, META - left);
             else txt = "Te pasaste del presupuesto. Aguanta, gordito";
             v.setTextViewText(R.id.sub, txt);
