@@ -1,3 +1,4 @@
 build/
 *.keystore
 *.idsig
+app/res/drawable/buc.png
