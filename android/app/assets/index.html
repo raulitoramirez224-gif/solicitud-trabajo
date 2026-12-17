@@ -169,6 +169,7 @@ function render(){
   const sorted=[...items].sort((a,b)=>b.ts-a.ts);
   $('list').innerHTML=sorted.length?sorted.map(i=>`<li><div><div class="d">${esc(i.desc||i.cat)}</div><div class="muted">${esc(i.cat)} · ${new Date(i.ts).toLocaleDateString('es',{day:'numeric',month:'short'})}</div></div><span class="a">-${money(i.amount)}</span><button type="button" data-id="${esc(i.id)}" aria-label="Borrar gasto">×</button></li>`).join(''):'<li class="empty">Anota tu primer gasto arriba.</li>';
   $('clear').hidden=!items.length;
+  try{window.Android&&Android.setLeft(String(left))}catch(e){}
   if(typeof renderFx==='function')renderFx();
 }
 
